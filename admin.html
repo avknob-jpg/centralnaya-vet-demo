@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет администратора — Центральная ветеринарная клиника</title>
+  <meta name="description" content="Кабинет администратора «Центральной ветеринарной клиники»: заявки на приём, подтверждение, перенос и расписание. Демо-режим.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#112d21">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/piazzolla-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/admin.css?v=20261217-1">
+</head>
+<body>
+
+  <!-- ─── Вход по коду ─── -->
+  <div class="gate" id="gate">
+    <div class="gate__card">
+      <div class="gate__brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><path d="M32 52.5C20 43.7 11 36.2 11 26.8 11 19.8 16.4 15 22.9 15c3.7 0 7 1.7 9.1 4.8C34.1 16.7 37.4 15 41.1 15 47.6 15 53 19.8 53 26.8c0 9.4-9 16.9-21 25.7Z" fill="currentColor"/><rect x="29" y="21.5" width="6" height="18" rx="1.5" fill="#c8473d"/><rect x="23" y="27.5" width="18" height="6" rx="1.5" fill="#c8473d"/></svg>
+        </span>
+        <span class="gate__clinic">Центральная<small>ветеринарная клиника · Новосибирск</small></span>
+      </div>
+
+      <p class="gate__eyebrow">Закрытая часть</p>
+      <h1>Кабинет администратора</h1>
+      <p class="gate__lead">Заявки на приём: подтвердить, предложить другое время или попросить клиента выбрать новую дату.</p>
+
+      <form id="gate-form" novalidate>
+        <label class="gate__field" for="gate-code">
+          <span>Код доступа</span>
+          <input id="gate-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Введите код" maxlength="12" spellcheck="false" autofocus>
+        </label>
+        <button class="btn btn--primary btn--wide" type="submit" id="gate-go">Войти</button>
+        <p class="gate__err" id="gate-err" role="alert" hidden></p>
+      </form>
+
+      <p class="gate__demo">Демо-доступ: код <b>2026</b></p>
+      <p class="gate__note">Код выдаётся администратору лично. В рабочей версии здесь будет серверный вход.</p>
+    </div>
+  </div>
+
+  <!-- ─── Кабинет ─── -->
+  <div class="app" id="app" hidden>
+    <header class="bar">
+      <div class="bar__brand">
+        <span class="mark mark--sm" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false"><path d="M32 52.5C20 43.7 11 36.2 11 26.8 11 19.8 16.4 15 22.9 15c3.7 0 7 1.7 9.1 4.8C34.1 16.7 37.4 15 41.1 15 47.6 15 53 19.8 53 26.8c0 9.4-9 16.9-21 25.7Z" fill="currentColor"/><rect x="29" y="21.5" width="6" height="18" rx="1.5" fill="#c8473d"/><rect x="23" y="27.5" width="18" height="6" rx="1.5" fill="#c8473d"/></svg>
+        </span>
+        <span class="bar__name">Кабинет администратора<small>Советская, 77в · Новосибирск</small></span>
+      </div>
+      <div class="bar__right">
+        <span class="bar__date" id="bar-date"></span>
+        <a class="bar__link" href="index.html">На сайт</a>
+        <button class="bar__icon" id="btn-logout" type="button" title="Выйти" aria-label="Выйти">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"></path>
+            <path d="M10 8l-4 4 4 4M6 12h9"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tabs__b is-on" type="button" data-tab="requests" aria-pressed="true">Заявки <span class="badge" id="badge-new" hidden></span></button>
+      <button class="tabs__b" type="button" data-tab="schedule" aria-pressed="false">Расписание</button>
+      <button class="tabs__b" type="button" data-tab="help" aria-pressed="false">Памятка</button>
+    </nav>
+
+    <main class="views">
+      <!-- Заявки -->
+      <section class="view" id="view-requests" data-view="requests">
+        <div class="stats" id="stats"></div>
+
+        <div class="filters">
+          <div class="chips" id="chips" role="group" aria-label="Фильтр заявок"></div>
+          <div class="filters__tools">
+            <label class="select" for="branch-filter">
+              <span class="sr-only">Филиал</span>
+              <select id="branch-filter"></select>
+            </label>
+            <label class="search" for="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path>
+              </svg>
+              <input id="search" type="search" placeholder="Телефон, кличка, номер" autocomplete="off">
+            </label>
+          </div>
+        </div>
+
+        <div class="list" id="list" aria-live="polite"></div>
+        <p class="foot">Демо-режим: заявки хранятся в этом браузере и общие с сайтом, если сайт и кабинет открыты с одного адреса. В рабочей версии они приходят с сервера.</p>
+      </section>
+
+      <!-- Расписание -->
+      <section class="view" id="view-schedule" data-view="schedule" hidden>
+        <div class="schedule__top">
+          <label class="select" for="schedule-branch">
+            <span>Филиал</span>
+            <select id="schedule-branch"></select>
+          </label>
+          <p class="hint">Свободные и занятые окна по врачам. Занятость — демонстрационная, плюс реальные заявки из этого браузера.</p>
+        </div>
+        <div class="days" id="days" role="group" aria-label="День"></div>
+        <div class="schedule" id="schedule"></div>
+        <p class="foot">Серый — время прошло; тёмный — окно занято; светлый — свободно.</p>
+      </section>
+
+      <!-- Памятка -->
+      <section class="view" id="view-help" data-view="help" hidden>
+        <article class="help">
+          <h2>Как работает запись</h2>
+          <ol>
+            <li>Клиент выбирает филиал, услугу и вид питомца. Для кошки или собаки — специализацию и врача, для других питомцев — профильное направление и конкретного врача.</li>
+            <li>Выбирает дату и время, указывает кличку и телефон. Заявка попадает сюда.</li>
+            <li>Администратор подтверждает запись — клиент видит статус в «Моих записях».</li>
+            <li>Если время не подходит, администратор может предложить другое окно. Клиент подтверждает его сам, и только тогда время меняется.</li>
+            <li>Если нужно, чтобы клиент сам выбрал новую дату, администратор нажимает «Попросить выбрать время» — прежняя заявка освобождает окно, а клиент выбирает новое время.</li>
+          </ol>
+
+          <h2>Что видит клиент</h2>
+          <p>В «Моих записях» на сайте: статус, филиал, услуга, врач, дата и время, кличка питомца. Предложение переноса клиент может подтвердить или оставить прежнее время.</p>
+
+          <h2>Границы демо</h2>
+          <p>Заявки, статусы и расписание хранятся в localStorage этого браузера. Сайт и кабинет видят общую базу, только если открыты с одного адреса на одном устройстве. Уведомления на телефон в демо не уходят.</p>
+          <p>Врачи, их дни и занятость окон — условные. Адреса, телефоны, цены и направления — из открытых карточек 2ГИС и с сайта клиники.</p>
+
+          <h2>Демо-доступ</h2>
+          <p>Код: <b>2026</b>. Прямая ссылка: <code>admin.html?code=2026</code>.</p>
+
+          <div class="help__actions">
+            <button class="btn btn--ghost" type="button" id="help-logout">Выйти из кабинета</button>
+            <button class="btn btn--ghost" type="button" id="clear-demo">Очистить тестовые заявки</button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- ─── Предложить другое время ─── -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet__panel">
+      <div class="sheet__head">
+        <div>
+          <p class="sheet__eyebrow">Перенос</p>
+          <h2 id="sheet-title">Предложить другое время</h2>
+        </div>
+        <button class="sheet__x" type="button" data-sheet-close aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <div class="sheet__body" id="sheet-body"></div>
+      <div class="sheet__foot">
+        <button class="btn btn--primary btn--wide" id="sheet-save" type="button" disabled>Предложить время</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/booking-core.js?v=20261217-2"></script>
+  <script src="assets/admin.js?v=20261217-1"></script>
+</body>
+</html>
