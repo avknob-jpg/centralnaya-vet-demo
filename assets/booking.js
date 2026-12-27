@@ -22,8 +22,11 @@
   };
 
   /* ───────────────────────────
-     Онлайн-запись: филиал → услуга → специализация и врач →
+     Онлайн-запись: услуга → специализация и врач →
      дата и время → питомец и контакт.
+
+     У клиники один адрес, поэтому филиал не предлагается
+     к выбору: он уже известен мастеру.
 
      Демо: заявки и ответы администратора живут в localStorage.
      Кабинет администратора читает тот же ключ на этом же устройстве.
@@ -38,24 +41,21 @@
 
   if (!AB || !bookingSection || !form || !wizardRoot || !success) return;
 
-  const STEPS = 5;
+  const STEPS = 4;
   const STEP_TITLES = [
-    "Филиал",
-    "Услуга",
+    "Выберите услугу",
     "Питомец и врач",
     "Дата и время",
     "Контакты"
   ];
   const STEP_SHORT = [
-    "Филиал",
     "Услуга",
     "Питомец и врач",
     "Дата и время",
     "Контакты"
   ];
   const STEP_HINTS = [
-    "У клиники один адрес: Советская, 77в, цокольный этаж. Вход — со двора. Заявку можно оставить в любое время; приём идёт в часы работы. Экстренного круглосуточного приёма нет.",
-    "Цены клиника не публикует: стоимость подтвердит администратор. Уход за животными — по телефону.",
+    "Нажмите на нужную услугу — откроется выбор вида питомца и врача. Стоимость подтвердит администратор: цены клиника не публикует.",
     "Сначала выберите вид питомца. Для кошки и собаки покажем общие специализации. Для других питомцев укажите вид — подберём профильное направление и попросим выбрать конкретного врача: ратолога, орнитолога, герпетолога или специалиста по экзотическим животным.",
     "Свободные окна на 14 дней вперёд. Время — новосибирское. Длительность и подготовку подтвердит администратор.",
     "Укажите кличку, телефон и согласие на обработку данных. Заявка сохранится только в этом браузере; администратор подтвердит запись или попросит выбрать другое время."
@@ -117,7 +117,7 @@
 
   const state = {
     step: 0,
-    branchId: "",
+    branchId: AB.BRANCHES[0] ? AB.BRANCHES[0].id : "",
     serviceId: "",
     specialtyId: "",
     doctorId: "",
@@ -178,11 +178,9 @@
   }
 
   function contextLine() {
-    const branch = currentBranch();
     const service = currentService();
     const doctor = currentDoctor();
     const parts = [];
-    if (branch) parts.push(branch.name);
     if (service) parts.push(service.name + " · " + service.price);
     if (doctor) parts.push(doctor.name + " · " + doctor.role);
     return parts.length
@@ -211,12 +209,6 @@
         return specialty ? specialty.label : "";
       })
       .filter(Boolean);
-  }
-
-  function branchAddressHtml(branch) {
-    return escapeHtml(branch.addressExtra)
-      .replace("Родники ж/м", '<span class="no-break">Родники ж/м</span>')
-      .replace("Затулинский ж/м", '<span class="no-break">Затулинский ж/м</span>');
   }
 
   function daysForDoctor() {
@@ -255,32 +247,10 @@
   /* ─────────── разметка шагов ─────────── */
 
   function bodyFor(step) {
-    if (step === 0) return branchBody();
-    if (step === 1) return serviceBody();
-    if (step === 2) return doctorBody();
-    if (step === 3) return timeBody();
+    if (step === 0) return serviceBody();
+    if (step === 1) return doctorBody();
+    if (step === 2) return timeBody();
     return dataBody();
-  }
-
-  function branchBody() {
-    return (
-      '<div class="wiz__list">' +
-      AB.BRANCHES.map((branch) => {
-        const selected = state.branchId === branch.id;
-        return (
-          '<button class="pick' + (selected ? " is-selected" : "") + '" type="button" data-pick-branch="' + branch.id + '" aria-pressed="' + selected + '">' +
-          '<span class="pick__main">' +
-          '<span class="pick__title">' + escapeHtml(branch.name) + "</span>" +
-          '<span class="pick__sub">' + branchAddressHtml(branch) + "</span>" +
-          '<span class="pick__meta">' + escapeHtml(branch.hours) + ' · <span class="no-break">онлайн-запись</span></span>' +
-          "</span>" +
-          '<span class="pick__arrow" aria-hidden="true">›</span>' +
-          "</button>"
-        );
-      }).join("") +
-      "</div>" +
-      '<p class="wiz__hint">Советская, 77в — один адрес. Заявку можно оставить в любое время, даже когда клиника уже закрыта. Если питомцу плохо прямо сейчас, позвоните: <a href="tel:+79130020343">+7 (913) 002-03-43</a>. Экстренного круглосуточного приёма нет.</p>'
-    );
   }
 
   function bookableServices() {
@@ -294,7 +264,7 @@
   function serviceBody() {
     const services = bookableServices();
     if (!services.length) {
-      return '<div class="wiz__empty">Для этого филиала нет услуг для онлайн-записи. Позвоните администратору.</div>';
+      return '<div class="wiz__empty">По этому адресу нет услуг для онлайн-записи. Позвоните администратору.</div>';
     }
 
     return (
@@ -308,7 +278,10 @@
           '<span class="pick__title">' + escapeHtml(service.name) + "</span>" +
           '<span class="pick__sub">' + escapeHtml(service.note) + "</span>" +
           "</span>" +
+          '<span class="pick__end">' +
           '<span class="pick__price">' + escapeHtml(service.price) + "</span>" +
+          '<span class="pick__arrow" aria-hidden="true">›</span>' +
+          "</span>" +
           "</button>"
         );
       }).join("") +
@@ -433,7 +406,7 @@
       return (
         contextLine() +
         chips +
-        '<div class="wiz__empty">По этой специализации в филиале нет врача для онлайн-записи. Выберите «Все» или позвоните администратору.</div>'
+        '<div class="wiz__empty">Для этой специализации по этому адресу нет врача для онлайн-записи. Выберите «Все» или позвоните администратору.</div>'
       );
     }
 
@@ -584,7 +557,7 @@
     const doctor = currentDoctor();
     const rows = [];
 
-    if (branch) rows.push(["Филиал", branch.fullAddress]);
+    if (branch) rows.push(["Адрес", branch.fullAddress]);
     if (service) rows.push(["Услуга", service.name + " · " + service.price]);
     if (state.form.species) {
       rows.push(["Питомец", dataSpeciesDetail() + (isOtherPet() ? " · Другие" : "")]);
@@ -639,13 +612,13 @@
   }
 
   function footFor(step) {
-    if (step === 3) {
+    if (step === 2) {
       return '<button class="btn btn--primary wiz__next" type="button" data-wiz-next' + (state.time ? "" : " disabled") + ">Далее</button>";
     }
-    if (step === 4) {
+    if (step === 3) {
       return '<button class="btn btn--primary wiz__next" type="button" data-wiz-submit>Отправить заявку</button>';
     }
-    if (step === 2) {
+    if (step === 1) {
       let hint = "Сначала выберите вид питомца.";
       if (state.form.species) {
         if (isOtherPet()) {
@@ -658,7 +631,7 @@
       }
       return '<p class="wiz__foot-hint">' + hint + "</p>";
     }
-    return '<p class="wiz__foot-hint">Выберите вариант, чтобы продолжить</p>';
+    return '<p class="wiz__foot-hint">Нажмите на услугу, чтобы продолжить</p>';
   }
 
   function renderWizard() {
@@ -717,16 +690,6 @@
     }
 
     if (step === 0) {
-      qsa("[data-pick-branch]", wizardRoot).forEach((button) => {
-        button.addEventListener("click", () => {
-          startWithBranch(button.dataset.pickBranch);
-          scrollToBookingTop();
-        });
-      });
-      return;
-    }
-
-    if (step === 1) {
       qsa("[data-pick-service]", wizardRoot).forEach((button) => {
         button.addEventListener("click", () => {
           state.serviceId = button.dataset.pickService;
@@ -735,7 +698,7 @@
           state.dayOffset = null;
           state.time = "";
           state.error = "";
-          state.step = 2;
+          state.step = 1;
           renderWizard();
           scrollToBookingTop();
         });
@@ -743,7 +706,7 @@
       return;
     }
 
-    if (step === 2) {
+    if (step === 1) {
       const otherInput = qs("#booking-species-other", wizardRoot);
       const clearError = () => {
         state.error = "";
@@ -821,7 +784,7 @@
       return;
     }
 
-    if (step === 3) {
+    if (step === 2) {
       qsa("[data-pick-day]", wizardRoot).forEach((button) => {
         button.addEventListener("click", () => {
           if (button.disabled) return;
@@ -852,7 +815,7 @@
       if (next) {
         next.addEventListener("click", () => {
           if (!state.time) return;
-          state.step = 4;
+          state.step = 3;
           state.error = "";
           renderWizard();
           scrollToBookingTop();
@@ -861,7 +824,7 @@
       return;
     }
 
-    if (step === 4) {
+    if (step === 3) {
       const clearError = () => {
         state.error = "";
         const error = qs(".wiz__error", wizardRoot);
@@ -969,32 +932,11 @@
         state.dayOffset = null;
         state.time = "";
         state.error = "";
-        state.step = 3;
+        state.step = 2;
         renderWizard();
         scrollToBookingTop();
       });
     });
-  }
-
-  function chooseBranch(branchId) {
-    if (!AB.branchById(branchId)) return;
-    state.branchId = branchId;
-    state.serviceId = "";
-    state.specialtyId = "";
-    state.doctorId = "";
-    state.profileId = "";
-    state.profileIdManual = false;
-    state.dayOffset = null;
-    state.time = "";
-    state.error = "";
-    state.step = 0;
-    renderWizard();
-  }
-
-  function startWithBranch(branchId) {
-    chooseBranch(branchId);
-    state.step = 1;
-    renderWizard();
   }
 
   /* ─────────── отправка ─────────── */
@@ -1021,40 +963,40 @@
 
   function missingSelection() {
     if (!state.branchId) {
-      state.step = 0;
-      return "Выберите филиал.";
+      state.branchId = AB.BRANCHES[0] ? AB.BRANCHES[0].id : "";
+      if (!state.branchId) return "Не удалось определить адрес клиники. Обновите страницу.";
     }
     if (!state.serviceId) {
-      state.step = 1;
+      state.step = 0;
       return "Выберите услугу.";
     }
     if (!state.form.species) {
-      state.step = 2;
+      state.step = 1;
       return "Выберите вид питомца.";
     }
     if (isOtherPet()) {
       if (!state.form.speciesDetail.trim()) {
-        state.step = 2;
+        state.step = 1;
         return "Укажите вид питомца — от него зависит профиль врача.";
       }
       const profile = currentProfile();
       if (!profile) {
-        state.step = 2;
+        state.step = 1;
         return "Выберите профильное направление для вашего питомца.";
       }
       const doctor = currentDoctor();
       if (!doctor || doctor.profile !== profile.id) {
         state.doctorId = "";
-        state.step = 2;
+        state.step = 1;
         return "Выберите конкретного профильного врача по направлению «" + profile.label + "».";
       }
     }
     if (!state.doctorId) {
-      state.step = 2;
+      state.step = 1;
       return isOtherPet() ? "Выберите конкретного профильного врача." : "Выберите врача.";
     }
     if (state.dayOffset === null || !state.time) {
-      state.step = 3;
+      state.step = 2;
       return "Выберите дату и время.";
     }
     return "";
@@ -1089,7 +1031,7 @@
     const dateISO = AB.localISO(date);
     const free = AB.freeSlots(branch.id, doctor.id, date);
     if (free.indexOf(state.time) === -1) {
-      state.step = 3;
+      state.step = 2;
       state.dayOffset = null;
       state.time = "";
       showBookingError("Это время только что заняли. Выберите другое — свободные окна обновлены.");
@@ -1105,7 +1047,7 @@
     const now = Date.now();
     const profile = currentProfile();
     if (isOtherPet() && (!profile || doctor.profile !== profile.id)) {
-      state.step = 2;
+      state.step = 1;
       state.doctorId = "";
       showBookingError("Выберите конкретного профильного врача по направлению для вашего питомца.");
       return;
@@ -1223,7 +1165,7 @@
   function resetWizard(keepProfile) {
     resetForm(keepProfile);
     state.step = 0;
-    state.branchId = "";
+    state.branchId = AB.BRANCHES[0] ? AB.BRANCHES[0].id : "";
     state.serviceId = "";
     state.specialtyId = "";
     state.doctorId = "";
@@ -1244,7 +1186,7 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (state.step === 4) submitBooking();
+    if (state.step === 3) submitBooking();
   });
 
   form.addEventListener(
@@ -1376,7 +1318,7 @@
       "</div>" +
       '<p class="my-booking__when">' + escapeHtml(whenLine) + "</p>" +
       '<dl class="my-booking__details">' +
-      "<div><dt>Филиал</dt><dd>" + escapeHtml(branch ? branch.fullAddress : record.branchAddress || record.branchName || "") + "</dd></div>" +
+      "<div><dt>Адрес</dt><dd>" + escapeHtml(branch ? branch.fullAddress : record.branchAddress || record.branchName || "") + "</dd></div>" +
       "<div><dt>Врач</dt><dd>" + escapeHtml(record.doctor + " · " + record.doctorRole) + "</dd></div>" +
       "<div><dt>Специализация</dt><dd>" + escapeHtml(
         record.specialty && record.specialty !== "Все специализации"
@@ -1506,7 +1448,7 @@
     state.profileIdManual = species.species === "Другие" && !autoProfile && Boolean(profileId);
     state.dayOffset = null;
     state.time = "";
-    state.step = 3;
+    state.step = 2;
     state.error = "";
     state.focus = "";
     state.form = {
@@ -1564,15 +1506,6 @@
     const closeMyButton = event.target.closest("[data-my-close]");
     if (closeMyButton) {
       closeMy();
-      return;
-    }
-
-    const branchLink = event.target.closest("[data-book-branch]");
-    if (branchLink) {
-      event.preventDefault();
-      showWizard();
-      startWithBranch(branchLink.dataset.bookBranch);
-      scrollToBookingTop();
       return;
     }
 

@@ -381,7 +381,7 @@
       '<h3 class="req__title">' + escapeHtml(record.service) + (record.price ? " · " + escapeHtml(record.price) : "") + "</h3>" +
       '<p class="req__sub">' + escapeHtml(record.doctor + (record.doctorRole ? " · " + record.doctorRole : "")) + "</p>" +
       '<dl class="req__details">' +
-      "<div><dt>Филиал</dt><dd>" + escapeHtml(branchLabel(record)) + "</dd></div>" +
+      "<div><dt>Адрес</dt><dd>" + escapeHtml(branchLabel(record)) + "</dd></div>" +
       "<div><dt>Питомец</dt><dd>" + escapeHtml(record.pet + (record.species ? " · " + record.species : "")) + "</dd></div>" +
       "<div><dt>Клиент</dt><dd>" + owner + '<a href="' + escapeHtml(phoneHref) + '">' + escapeHtml(record.phone) + "</a></dd></div>" +
       specialty +
@@ -407,7 +407,7 @@
         "</p>" +
         (any
           ? "<p>Попробуйте другой фильтр или выберите «Все».</p>"
-          : '<p>Откройте сайт, выберите филиал, услугу, врача и время — заявка появится здесь.</p><p><a class="link-btn" href="index.html#booking">Открыть сайт и записаться</a></p>') +
+          : '<p>Откройте сайт, выберите услугу, вид питомца, врача и время — заявка появится здесь.</p><p><a class="link-btn" href="index.html#booking">Открыть сайт и записаться</a></p>') +
         "</div>";
       return;
     }
@@ -462,7 +462,7 @@
 
         if (!works) {
           stateLabel = "не принимает";
-          body = '<p class="doc-card__off">В этот день врач не ведёт приём в выбранном филиале.</p>';
+          body = '<p class="doc-card__off">В этот день врач не ведёт приём по этому адресу.</p>';
         } else {
           const freeCount = Array.from(freeAll).filter((key) => key.indexOf(doctor.id + "|") === 0).length;
           stateLabel = "свободно " + freeCount + " " + plural(freeCount, "окно", "окна", "окон");
@@ -888,7 +888,7 @@
   /* ─────────── старт ─────────── */
 
   $("branch-filter").innerHTML =
-    '<option value="">Все филиалы</option>' +
+    '<option value="">Все адреса</option>' +
     AB.BRANCHES.map((branch) => '<option value="' + branch.id + '">' + escapeHtml(branch.name) + "</option>").join("");
 
   $("schedule-branch").innerHTML = AB.BRANCHES.map(

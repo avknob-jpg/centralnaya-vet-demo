@@ -31,8 +31,21 @@
 .booking__grid {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(36px, 6vw, 96px);
+  grid-template-areas:
+    "intro panel"
+    "details panel";
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(36px, 6vw, 96px);
+  row-gap: 0;
   align-items: start;
+}
+
+.booking__intro {
+  grid-area: intro;
+}
+
+.booking__details {
+  grid-area: details;
 }
 
 .booking__intro .section-lead {
@@ -132,6 +145,7 @@
 }
 
 .booking__panel {
+  grid-area: panel;
   min-width: 0;
 }
 
@@ -474,6 +488,7 @@
   justify-content: space-between;
   gap: 18px;
   width: 100%;
+  min-width: 0;
   min-height: 68px;
   padding: 15px 18px;
   border: 2px solid transparent;
@@ -528,6 +543,13 @@
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
+}
+
+.pick__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
 }
 
 .pick__arrow {
@@ -1382,13 +1404,29 @@
   .doctors__grid,
   .branches__grid,
   .reviews__grid,
-  .booking__grid,
   .faq__grid,
   .contacts__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
 
+  .booking__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "intro"
+      "panel"
+      "details";
+    grid-template-rows: none;
+    gap: 0;
+  }
+
+  .booking__panel {
+    margin: 30px 0 36px;
+  }
+
+  .booking__details .booking__notice {
+    margin-top: 0;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1628,8 +1666,35 @@
 }
 
 @media (max-width: 600px) {
-  .booking__grid {
-    gap: 28px;
+  .booking__panel {
+    margin: 24px 0 30px;
+  }
+
+  .pick--service {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 3px;
+  }
+
+  .pick--service .pick__main {
+    display: contents;
+  }
+
+  .pick--service .pick__title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pick--service .pick__end {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 8px;
+  }
+
+  .pick--service .pick__sub {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 
   .wiz__steps {
